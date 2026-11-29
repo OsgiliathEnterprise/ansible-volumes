@@ -54,3 +54,4 @@
 - name: Prereq | include manage_lvm role | centos
   ansible.builtin.import_role:
     name: mrlesmithjr.manage_lvm
+  become: true
