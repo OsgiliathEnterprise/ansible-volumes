@@ -22,7 +22,7 @@ driver:
   provider:
     name: parallels
 platforms:
-  - name: volumes.osgiliath.test
+  - name: volumes.${MOLECULE_DOMAIN:-vols.test}
     box: ${TESTBOX:-bento/fedora-40}
     provider_options:
       cpus: 2
