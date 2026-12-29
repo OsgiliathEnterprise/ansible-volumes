@@ -1,0 +1,9 @@
+* xref:index.adoc[Overview (Why · What · How)]
+* xref:toc.adoc[Table of Contents]
+* Why
+** xref:why/explanation/workload-storage-isolation.adoc[Storage Segregation & Auto-Extending Thin Pools]
+* What
+** xref:what/explanation/lvm-thinpool-architecture.adoc[LVM Volume Groups & Thin-Pool Architecture]
+* How
+** xref:how/how-to/manage-volumes-and-thinpools-user.adoc[Create & Manage LVM Volumes and Thin Pools]
+** xref:how/reference/role-variables.adoc[Role Variables Reference]

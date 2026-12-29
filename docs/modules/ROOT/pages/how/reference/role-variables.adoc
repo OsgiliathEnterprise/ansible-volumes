@@ -1,0 +1,38 @@
+= Role Variables Reference (`tcharl.ansible_volumes`)
+:description: Default configuration variables for tcharl.ansible_volumes extracted from defaults/main.yml and inventory lvm_groups attributes.
+
+[.lead]
+Top-level default variables defined in `ansible/roles/tcharl.ansible_volumes/defaults/main.yml`, alongside the `manage_lvm` flag and `lvm_groups` list supplied via inventory `group_vars`.
+
+// BEGIN AUTO-GENERATED: variables:tcharl.ansible_volumes -- do not edit between markers
+[cols="2,2,3",options="header"]
+|===
+|Variable |Default |Comment
+
+|`standalone_role` |`True` |-
+|`secure_logs` |`Yes` |-
+|===
+// END AUTO-GENERATED
+
+== Inventory Schema (`lvm_groups` & `lvmetanames`)
+
+[cols="2,1,4",options="header"]
+|===
+|Attribute |Required |Description
+
+|`manage_lvm` |Yes |Boolean gate enabling Volume Group, Logical Volume, and thin-pool tasks on the host.
+|`lvm_groups[].vgname` |Yes |Name of the LVM Volume Group (for example `noraid`).
+|`lvm_groups[].disks` |Yes |List of raw block devices or partitions aggregated into the Volume Group (for example `[/dev/sda1]`).
+|`lvm_groups[].create` |Yes |Set `true` to create/reconcile the Volume Group.
+|`lvmetanames[].lvname` |Yes |Name of the Logical Volume within `vgname`.
+|`lvmetanames[].size` |Yes |Capacity of the LV (`100g`, `40%VG`, `1%VG`, etc.).
+|`lvmetanames[].opts` |No |Extra `lvcreate` flags (such as `"--wipesignatures y"`).
+|`lvmetanames[].filesystem` |No |Filesystem formatted onto the LV (such as `xfs`).
+|`lvmetanames[].mntp` |No |Target mountpoint directory (created automatically if absent).
+|`lvmetanames[].mount` |No |Whether to mount the LV immediately and persist it in `/etc/fstab`.
+|`lvmetanames[].mopts` |No |Mount options (defaults to `defaults`; e.g. `defaults,pquota,gquota,quota`).
+|`lvmetanames[].metadata` |No |Companion `<vgname>/<meta-lvname>` volume converting this LV into an LVM thin pool.
+|`lvmetanames[].autoextendtreshold` |No |Fill percentage threshold (`thin_pool_autoextend_threshold`, e.g. `80`) triggering automatic extension.
+|`lvmetanames[].autoextendpercent` |No |Percentage growth increment (`thin_pool_autoextend_percent`, e.g. `20`) applied when the threshold is crossed.
+|`lvmetanames[].expose_nfs` |No |Marker consumed by `tcharl.nfs_server` in Phase 2 to export `mntp` over Kerberos-protected NFSv4.
+|===

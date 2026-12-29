@@ -1,0 +1,18 @@
+= Table of Contents — Storage Pools (LVM)
+:description: Complete Diataxis index for the tcharl.ansible_volumes Antora documentation fragment.
+
+[.lead]
+Browse all documentation articles for `tcharl.ansible_volumes` organized by **Why**, **What**, and **How**.
+
+== Why — Value & Rationale
+
+* **Explanation:** xref:why/explanation/workload-storage-isolation.adoc[Storage Segregation & Auto-Extending Thin Pools]
+
+== What — Architecture
+
+* **Explanation:** xref:what/explanation/lvm-thinpool-architecture.adoc[LVM Volume Groups & Thin-Pool Architecture]
+
+== How — Operations & Reference
+
+* **How-To Guide:** xref:how/how-to/manage-volumes-and-thinpools-user.adoc[Create & Manage LVM Volumes and Thin Pools]
+* **Reference:** xref:how/reference/role-variables.adoc[Role Variables Reference]

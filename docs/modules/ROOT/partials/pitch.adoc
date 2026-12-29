@@ -1,0 +1,1 @@
+**Aggregates raw physical disks on the `datastore` host into LVM Volume Groups, XFS Logical Volumes, and auto-extending LVM thin pools (`tcharl.ansible_volumes`)** as Step `1.1` of bare-metal provisioning — isolating Kubernetes NFS shares and container storage from root OS partitions with automatic capacity growth.

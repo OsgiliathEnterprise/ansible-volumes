@@ -1,0 +1,23 @@
+= LVM Volume Groups & Thin-Pool Architecture
+:description: How tcharl.ansible_volumes wraps mrlesmithjr.manage_lvm to create Volume Groups, XFS Logical Volumes, thin pools, and LVM autoextend profiles.
+:keywords: tcharl.ansible_volumes architecture, lvconvert thinpool, lvm metadata profile, xfs mountpoint
+
+[.lead]
+`tcharl.ansible_volumes` extends `mrlesmithjr.manage_lvm` with idempotent thin-pool conversion (`lvconvert --thinpool`) and `/etc/lvm/profile/` auto-extension rules, running on the `datastore` inventory group during `osgiliath-provision.yml` (and optionally `osgiliath-configure.yml` when `manage_lvm: true`).
+
+image::architecture.svg[tcharl.ansible_volumes runtime architecture]
+
+== Execution Pipeline
+
+1. **Prerequisites & gating (`manage_lvm`):** Installs LVM utilities (`prereq.yml`) and evaluates `lvm_groups` only when `manage_lvm` is `true`. Setting `manage_lvm: false` in `configure-vms/group_vars/datastore/vars.yml` keeps Phase 2 focused on NFS exports without re-running block-device mutations.
+2. **Volume Group & Logical Volume creation (`tasks/vg.yml`, `tasks/lv.yml`):**
+   * Checks `lvs -o metadata_lv` to detect whether an LV or its companion metadata LV has already been converted into a `<lvname>_tmeta` thin-pool pair, preserving full idempotence on re-runs.
+   * Ensures target mount directories (`mntp`) exist (`0755`) and invokes `mrlesmithjr.manage_lvm` to aggregate `disks` into `vgname`, create LVs (`lvmetanames`), format filesystems (such as `xfs`), and mount standard volumes.
+3. **Thin-pool conversion (`tasks/pool.yml`):**
+   * For entries declaring `metadata: <vg>/<meta-lv>`, temporarily unmounts `mntp` if mounted, executes `lvconvert -y --zero n -c 512K --thinpool <vg>/<lv> --poolmetadata <metadata>`, and remounts the filesystem with declared mount options (`mopts`, e.g. `defaults,pquota,gquota,quota`).
+4. **Auto-extension metadata profiles (`tasks/autoextends.yml`):**
+   * Renders `/etc/lvm/profile/<vgname>-<lvname>.profile` with `thin_pool_autoextend_threshold` and `thin_pool_autoextend_percent` whenever `autoextendtreshold` and `autoextendpercent` are set, then binds the profile via `lvchange --metadataprofile`.
+
+== Composable Storage Foundation
+
+In addition to running directly on `datastore`, `tcharl.ansible_volumes` is imported as a standalone requirement by xref:virtualization::index.adoc[`tcharl.ansible_virtualization`] and xref:containerization::index.adoc[`tcharl.ansible_containerization`] when `standalone_role: true`, ensuring backing libvirt pools and `/var/lib/docker` XFS volumes exist prior to daemon startup.

@@ -1,0 +1,26 @@
+= Storage Segregation & Auto-Extending Thin Pools
+:description: Why Osgiliath aggregates physical disks into LVM volume groups, segregated logical volumes, and auto-extending thin pools at Step 1.1.
+:keywords: lvm physical volume group, logical volume segregation, lvm thin pool autoextend, nfs storage foundation
+
+[.lead]
+Storage topologies vary across environments — from cloud object and file backends (Azure Blob Storage, ADLS, S3, or Terraform-provisioned block volumes) to bare-metal local drives. On bare-metal Osgiliath hosts, `tcharl.ansible_volumes` runs as Step `1.1` on the `datastore` group so physical disks are partitioned cleanly before any hypervisor, VM, or container runtime writes to disk.
+
+== Physical Volumes & Logical Volume Segregation
+
+At the hardware level, physical disks or partitions are aggregated into **Physical Volume (PV)** and **Volume Group (VG)** pools chosen according to drive capabilities — hot-plug support, RAID redundancy, or NVMe/SSD throughput.
+
+A Volume Group is then carved into distinct **Logical Volumes (LVs)** to segregate data by criticality, lifecycle, and quota policy:
+
+* **Business-critical persistent data** — Durable user and application state (such as family photo archives or database PVC directories on `kube-share` mounted at `/var/shared`) that must never be starved by transient log or container churn.
+* **Ephemeral or elastic runtime data** — Container image layers, build caches, or year-old system logs (`docker-thinpool` mounted at `/var/lib/docker` with XFS project/group quotas) that require fast allocation without over-committing fixed physical extents upfront.
+
+== Why Auto-Extending Thin Pools?
+
+Instead of pre-allocating a massive fixed partition that sits mostly empty, LVM **thin pools** start at a controlled baseline size and extend automatically as stored data grows:
+
+* **Two-volume structure:** Every thin pool is formed from two logical volumes — a small fixed volume storing pool metadata (`<lvname>_tmeta`, declared via `metadata: <vg>/<meta-lv>`) and a data volume holding the effective thin pool blocks.
+* **Unattended growth via LVM profiles:** By attaching `thin_pool_autoextend_threshold` (`autoextendtreshold`) and `thin_pool_autoextend_percent` (`autoextendpercent`) metadata profiles, `dmeventd` expands the pool automatically before container or workload writes hit `ENOSPC`.
+
+== Handoff to Kerberos-Protected NFS in Phase 2
+
+Once `tcharl.ansible_volumes` mounts XFS logical volumes (such as `/var/shared`) on the `datastore` host in Phase 1, Phase 2 (`osgiliath-configure.yml`) layers network sharing on top via `tcharl.nfs_server` and `tcharl.nfs_client` once FreeIPA Kerberos (`tcharl.ansible_securehost`) is active — exporting shared storage over the network with Kerberos ticket protection (`sec=krb5:krb5i:krb5p`) and automatic SSSD ticket renewal. See xref:platform::what/explanation/reference-topology-and-roles.adoc[Reference Topology, Inventories & Role Value Map].

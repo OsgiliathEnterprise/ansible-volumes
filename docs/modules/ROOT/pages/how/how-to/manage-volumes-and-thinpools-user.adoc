@@ -1,0 +1,81 @@
+= Create & Manage LVM Volumes and Thin Pools
+:page-persona: user
+:description: How to declare LVM volume groups, XFS logical volumes, mountpoints, and auto-extending LVM thin pools on the datastore host with tcharl.ansible_volumes.
+:keywords: ansible lvm thin pool, autoextend lvm thinpool, lvm volume group xfs, tcharl.ansible_volumes, linux storage automation
+
+[.lead]
+This guide shows how to declare physical disks, LVM Volume Groups (VGs), Logical Volumes (LVs), filesystems, mountpoints, and auto-extending thin pools on the `datastore` host using `tcharl.ansible_volumes`.
+
+For storage concepts (PVs, VGs, LVs, thin pools, and NFS handoff), see xref:why/explanation/workload-storage-isolation.adoc[Storage Segregation & Auto-Extending Thin Pools].
+
+== Prerequisites
+
+* One or more unused disks or partitions (for example `/dev/sda1`) are attached to your `datastore` host (`host`).
+* You have edit access to `ansible/inventories/provision-vms/group_vars/datastore/vars.yml` and `ansible/inventories/configure-vms/group_vars/datastore/vars.yml`.
+
+== Steps
+
+=== 1. Declare Volume Groups and Logical Volumes
+
+Edit `group_vars/datastore/vars.yml` and define `lvm_groups` together with `manage_lvm: true`:
+
+[source,yaml]
+----
+lvm_groups:
+  - vgname: noraid
+    disks:
+      - /dev/sda1
+    create: true
+    lvmetanames:
+      # Standard XFS volume mounted at /var/shared (can also be exported via NFS in Phase 2)
+      - lvname: kube-share
+        size: 100g
+        create: true
+        expose_nfs: true
+        filesystem: xfs
+        mntp: /var/shared
+        mount: true
+        mopts: defaults
+
+      # Auto-extending thin pool (data + metadata pair)
+      - lvname: docker-thinpool
+        size: 100g
+        opts: "--wipesignatures y"
+        create: true
+        metadata: noraid/docker-thinpoolmeta
+        autoextendtreshold: 80
+        autoextendpercent: 20
+        filesystem: xfs
+        mntp: /var/lib/docker
+        mount: true
+        mopts: defaults,pquota,gquota,quota
+      - lvname: docker-thinpoolmeta
+        size: 1%VG
+        opts: "--wipesignatures y"
+        create: true
+manage_lvm: true
+----
+
+NOTE: Set `manage_lvm: false` in `configure-vms/group_vars/datastore/vars.yml` if you only want LVM creation during `osgiliath-provision.yml` and want `osgiliath-configure.yml` to focus on NFS exports without re-modifying block devices.
+
+=== 2. Apply the Volume Configuration
+
+Run the provisioning playbook from `ansible/` (or `osgiliath-configure.yml` when `manage_lvm: true`):
+
+[source,bash]
+----
+ansible-playbook -i inventories/provision-vms osgiliath-provision.yml --vault-password-file .vault_pass.txt -K
+----
+
+== Verification
+
+On the `datastore` host (`host`), verify the volume group, logical volumes, thin-pool attributes, and mounted filesystems:
+
+[source,bash]
+----
+sudo vgs
+sudo lvs -a -o +lv_layout,metadata_lv,data_percent,metadata_percent
+df -h /var/shared /var/lib/docker
+----
+
+Confirm that `kube-share` is mounted at `/var/shared` and that `docker-thinpool` shows thin-pool layout with `[docker-thinpool_tmeta]` attached.

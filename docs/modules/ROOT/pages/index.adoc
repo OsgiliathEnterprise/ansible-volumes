@@ -1,0 +1,42 @@
+= Storage Pools (LVM) (`tcharl.ansible_volumes`)
+:description: Declarative LVM Volume Groups, XFS Logical Volumes, mountpoints, and auto-extending thin pools on the Osgiliath datastore host.
+:keywords: ansible lvm thin pool, autoextend lvm thinpool, lvm volume group xfs, tcharl.ansible_volumes, linux storage automation
+
+[.lead]
+include::partial$pitch.adoc[]
+
+== Why — Value & Lifecycle Position
+
+* **Runs first in Phase 1 (`1.1` on `datastore`):** Prepares `/var/lib/docker` and `/var/shared` *before* hypervisor pools (`1.5`), guest VMs (`1.6`), and the Docker container runtime (`1.7`) start writing data.
+* **Segregates workload classes & grows on demand:** Separates durable shared data (`kube-share`) from elastic container layers (`docker-thinpool` + metadata LV) that extend automatically when fill thresholds are reached.
+* Rationale: xref:why/explanation/workload-storage-isolation.adoc[Storage Segregation & Auto-Extending Thin Pools].
+
+== What — Illustrated Architecture
+
+image::architecture.svg[tcharl.ansible_volumes LVM volume group and thin-pool pipeline]
+
+`tcharl.ansible_volumes` wraps `mrlesmithjr.manage_lvm` and extends it with idempotent data + metadata `lvconvert --thinpool` conversion and `/etc/lvm/profile/` auto-extension profiles. See xref:what/explanation/lvm-thinpool-architecture.adoc[LVM Volume Groups & Thin-Pool Architecture].
+
+== How — Quick Usage & Configuration
+
+[source,yaml]
+----
+lvm_groups:
+  - vgname: noraid
+    disks:
+      - /dev/sda1
+    create: true
+    lvmetanames:
+      - lvname: kube-share
+        size: 100g
+        create: true
+        filesystem: xfs
+        mntp: /var/shared
+        mount: true
+        mopts: defaults
+manage_lvm: true
+----
+
+* Step-by-step recipe: xref:how/how-to/manage-volumes-and-thinpools-user.adoc[Create and manage LVM volumes and thin pools]
+* Variables: xref:how/reference/role-variables.adoc[Role variables reference]
+* Full index: xref:toc.adoc[Fragment Table of Contents]
