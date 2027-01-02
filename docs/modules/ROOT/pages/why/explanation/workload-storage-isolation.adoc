@@ -11,7 +11,7 @@ At the hardware level, physical disks or partitions are aggregated into **Physic
 
 A Volume Group is then carved into distinct **Logical Volumes (LVs)** to segregate data by criticality, lifecycle, and quota policy:
 
-* **Business-critical persistent data** — Durable user and application state (such as family photo archives or database PVC directories on `kube-share` mounted at `/var/shared`) that must never be starved by transient log or container churn.
+* **Business-critical persistent data** — Durable user and application state (such as family photo archives or database PVC directories backed by the raw `kube-share` Ceph OSD LV) that must never be starved by transient log or container churn.
 * **Ephemeral or elastic runtime data** — Container image layers, build caches, or year-old system logs (`docker-thinpool` mounted at `/var/lib/docker` with XFS project/group quotas) that require fast allocation without over-committing fixed physical extents upfront.
 
 == Why Auto-Extending Thin Pools?
@@ -21,6 +21,6 @@ Instead of pre-allocating a massive fixed partition that sits mostly empty, LVM 
 * **Two-volume structure:** Every thin pool is formed from two logical volumes — a small fixed volume storing pool metadata (`<lvname>_tmeta`, declared via `metadata: <vg>/<meta-lv>`) and a data volume holding the effective thin pool blocks.
 * **Unattended growth via LVM profiles:** By attaching `thin_pool_autoextend_threshold` (`autoextendtreshold`) and `thin_pool_autoextend_percent` (`autoextendpercent`) metadata profiles, `dmeventd` expands the pool automatically before container or workload writes hit `ENOSPC`.
 
-== Handoff to Kerberos-Protected NFS in Phase 2
+== Handoff to CephFS & Kerberos-Protected NFS in Phase 2
 
-Once `tcharl.ansible_volumes` mounts XFS logical volumes (such as `/var/shared`) on the `datastore` host in Phase 1, Phase 2 (`osgiliath-configure.yml`) layers network sharing on top via `tcharl.nfs_server` and `tcharl.nfs_client` once FreeIPA Kerberos (`tcharl.ansible_securehost`) is active — exporting shared storage over the network with Kerberos ticket protection (`sec=krb5:krb5i:krb5p`) and automatic SSSD ticket renewal. See xref:platform::what/explanation/reference-topology-and-roles.adoc[Reference Topology, Inventories & Role Value Map].
+Once `tcharl.ansible_volumes` prepares thin pools and the raw `kube-share` OSD LV on the `datastore` host in Phase 1, Phase 2 (`osgiliath-configure.yml`) uses `tcharl.ceph` to consume `ceph_osd` and `ceph_exports`, run Ceph/Ganesha, and let `tcharl.nfs_client` mount `/kube-share` once FreeIPA Kerberos (`tcharl.ansible_securehost`) is active — with Kerberos ticket protection (`sec=krb5:krb5i:krb5p`) and automatic SSSD ticket renewal. See xref:platform::what/explanation/reference-topology-and-roles.adoc[Reference Topology, Inventories & Role Value Map].

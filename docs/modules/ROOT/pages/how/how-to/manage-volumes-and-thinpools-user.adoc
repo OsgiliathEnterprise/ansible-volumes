@@ -27,15 +27,11 @@ lvm_groups:
       - /dev/sda1
     create: true
     lvmetanames:
-      # Standard XFS volume mounted at /var/shared (can also be exported via NFS in Phase 2)
+      # Raw Ceph OSD LV; do not declare a filesystem, mountpoint, or mount operation
       - lvname: kube-share
         size: 100g
         create: true
-        expose_nfs: true
-        filesystem: xfs
-        mntp: /var/shared
-        mount: true
-        mopts: defaults
+        ceph_osd: true
 
       # Auto-extending thin pool (data + metadata pair)
       - lvname: docker-thinpool
@@ -56,7 +52,7 @@ lvm_groups:
 manage_lvm: true
 ----
 
-NOTE: Set `manage_lvm: false` in `configure-vms/group_vars/datastore/vars.yml` if you only want LVM creation during `osgiliath-provision.yml` and want `osgiliath-configure.yml` to focus on NFS exports without re-modifying block devices.
+NOTE: Set `manage_lvm: false` in `configure-vms/group_vars/datastore/vars.yml` if you only want LVM creation during `osgiliath-provision.yml` and want `osgiliath-configure.yml` to focus on Ceph storage/NFS convergence without re-modifying block devices.
 
 === 2. Apply the Volume Configuration
 
@@ -75,7 +71,7 @@ On the `datastore` host (`host`), verify the volume group, logical volumes, thin
 ----
 sudo vgs
 sudo lvs -a -o +lv_layout,metadata_lv,data_percent,metadata_percent
-df -h /var/shared /var/lib/docker
+df -h /var/lib/docker
 ----
 
-Confirm that `kube-share` is mounted at `/var/shared` and that `docker-thinpool` shows thin-pool layout with `[docker-thinpool_tmeta]` attached.
+Confirm that `kube-share` exists as a raw, unmounted Ceph OSD LV and that `docker-thinpool` shows thin-pool layout with `[docker-thinpool_tmeta]` attached.

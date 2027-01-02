@@ -34,5 +34,6 @@ Top-level default variables defined in `ansible/roles/tcharl.ansible_volumes/def
 |`lvmetanames[].metadata` |No |Companion `<vgname>/<meta-lvname>` volume converting this LV into an LVM thin pool.
 |`lvmetanames[].autoextendtreshold` |No |Fill percentage threshold (`thin_pool_autoextend_threshold`, e.g. `80`) triggering automatic extension.
 |`lvmetanames[].autoextendpercent` |No |Percentage growth increment (`thin_pool_autoextend_percent`, e.g. `20`) applied when the threshold is crossed.
-|`lvmetanames[].expose_nfs` |No |Marker consumed by `tcharl.nfs_server` in Phase 2 to export `mntp` over Kerberos-protected NFSv4.
+|`lvmetanames[].ceph_osd` |No |Marks a raw LV for Ceph OSD use; it must not also declare `filesystem`, `mntp`, or `mount`.
+|`lvmetanames[].ceph_class` |No |Optional CRUSH device class assigned to the Ceph OSD LV.
 |===
